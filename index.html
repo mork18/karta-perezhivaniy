@@ -132,7 +132,7 @@ function answer(q, val) {
   ans[q.id] = val;
   if (q.id === 'events') ['main','age','factors'].forEach(k => delete ans[k]);
   hist.push(i); i = nextIndex(i + 1);
-  if (q.id === 'f_death' && val >= 1 && !crisisShown) { crisisShown = true; showCrisis = true; }
+  if (q.id === 'hopeless' && val >= 3 && !crisisShown) { crisisShown = true; showCrisis = true; }
   render();
 }
 
