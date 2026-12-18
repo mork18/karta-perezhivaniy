@@ -113,7 +113,8 @@ function render() {
     });
     return updMultiBar(q);
   }
-  bar([{t: '← Назад', cls: 'small', on: back, disabled: !hist.length}, {t: 'Стоп', cls: 'small', on: stop}]);
+  bar([{t: '←', cls: 'small', on: back, disabled: !hist.length},
+       {t: 'Пропустить', cls: '', on: skip}, {t: 'Стоп', cls: 'small', on: stop}]);
 }
 
 function updMultiBar(q) {
@@ -134,6 +135,8 @@ function answer(q, val) {
   if (q.id === 'f_death' && val >= 1 && !crisisShown) { crisisShown = true; showCrisis = true; }
   render();
 }
+
+function skip() { hist.push(i); i = nextIndex(i + 1); render(); }
 
 function back() {
   if (!hist.length) return;
