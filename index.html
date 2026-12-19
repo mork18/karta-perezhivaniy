@@ -38,6 +38,8 @@
   .group:first-child { margin-top: 0; }
   .scale .opt { padding: 12px 16px; }
   .intro p { margin: 0 0 12px; white-space: pre-line; }
+  .intro h2 { font-size: 17px; margin: 14px 0 4px; }
+  .about { white-space: pre-line; }
   .crisis { background: var(--card); border-radius: 14px; padding: 16px; white-space: pre-line; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg);
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px;
@@ -79,7 +81,15 @@ function bar(buttons) {
 function intro() {
   const app = document.getElementById('app');
   app.innerHTML = `<div class="intro"><h1>Карта переживаний</h1><p>${esc(D.intro)}</p></div>`;
-  bar([{t: 'Начать', cls: 'primary', on: () => { i = nextIndex(0); render(); }}]);
+  bar([{t: 'Дальше', cls: 'primary', on: about}]);
+}
+
+function about() {
+  window.scrollTo(0, 0);
+  const html = esc(D.about).split('\n').map(l => l.startsWith('## ') ? `<h2>${l.slice(3)}</h2>` : l).join('\n')
+    .replace(/<\/h2>\n/g, '</h2>');
+  document.getElementById('app').innerHTML = `<div class="intro about">${html}</div>`;
+  bar([{t: '← Назад', cls: 'small', on: intro}, {t: 'Начать тест', cls: 'primary', on: () => { i = nextIndex(0); render(); }}]);
 }
 
 function render() {
