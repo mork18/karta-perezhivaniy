@@ -58,7 +58,7 @@
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
-let D, Q, ans = {}, hist = [], i = -1, sel = new Set(), crisisShown = false, showCrisis = false;
+let D, Q, ans = {}, hist = [], i = -1, sel = new Set(), noneSel = false, crisisShown = false, showCrisis = false;
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
@@ -66,6 +66,7 @@ const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChang
 function visible(q) {
   if (!q.cond) return true;
   if (q.cond === 'events_any') return (ans.events || []).length > 0;
+  if (q.cond === 'events_many') return (ans.events || []).length >= 2;
   if (q.cond === 'about_it') return (ans.events || []).length > 0 || ['event','fear','loss','upcoming'].includes(ans.concern);
   return true;
 }
@@ -112,12 +113,21 @@ function render() {
   }
   if (q.kind === 'multi') {
     sel = new Set(ans[q.id] || []);
+    noneSel = Array.isArray(ans[q.id]) && ans[q.id].length === 0;
     const names = Object.fromEntries(q.options);
+    if (q.none) addOpt(opts, q.none, true, (el) => {
+      haptic(); noneSel = !noneSel; if (noneSel) sel.clear();
+      opts.querySelectorAll('.opt').forEach(o => { o.classList.remove('sel'); o.querySelector('.box').textContent = ''; });
+      if (noneSel) { el.classList.add('sel'); el.querySelector('.box').textContent = '✓'; }
+      updMultiBar(q);
+    }, noneSel);
+    const noneEl = q.none ? opts.lastChild : null;
     const groups = q.id === 'events' ? D.event_groups : [[null, q.options.map(o => o[0])]];
     groups.forEach(([title, keys]) => {
       if (title) opts.appendChild($(`<div class="group">${esc(title)}</div>`));
       keys.forEach(k => addOpt(opts, names[k], true, (el) => {
         haptic(); sel.has(k) ? sel.delete(k) : sel.add(k); el.classList.toggle('sel', sel.has(k));
+        if (noneEl && noneSel) { noneSel = false; noneEl.classList.remove('sel'); noneEl.querySelector('.box').textContent = ''; }
         el.querySelector('.box').textContent = sel.has(k) ? '✓' : ''; updMultiBar(q);
       }, sel.has(k)));
     });
@@ -129,8 +139,9 @@ function render() {
 
 function updMultiBar(q) {
   bar([{t: '←', cls: 'small', on: back, disabled: !hist.length},
-       {t: sel.size ? `Готово (${sel.size})` : (q.none || 'Пропустить'), cls: 'primary',
-        on: () => answer(q, Q[i].options.map(o => o[0]).filter(k => sel.has(k)))}]);
+       {t: sel.size ? `Готово (${sel.size})` : 'Готово', cls: 'primary', disabled: !sel.size && !noneSel,
+        on: () => answer(q, Q[i].options.map(o => o[0]).filter(k => sel.has(k)))},
+       {t: 'Пропустить', cls: 'small', on: skip}]);
 }
 
 function addOpt(parent, text, check, on, isSel) {
